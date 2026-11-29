@@ -1,0 +1,105 @@
+use std::f64::consts::PI;
+use std::io::{self, BufWriter, Write};
+use std::thread;
+use std::time::Duration;
+use terminal_size::{Height, Width, terminal_size};
+
+fn main() -> io::Result<()> {
+    let stdout = io::stdout();
+    let mut out = BufWriter::new(stdout.lock());
+
+    let mut A = 1.0;
+    let mut B = 1.0;
+    write!(out, "\x1b[?1049h\x1b[?25l")?;
+    out.flush()?;
+    while true {
+        let mut buffer = String::new();
+
+        buffer.push_str("\x1b[H");
+        let mut term_width = 80.0;
+        let mut term_height = 24.0;
+        if let Some((Width(w), Height(h))) = terminal_size() {
+             term_width = w as f64;
+             term_height = h as f64;
+        }
+        let frame = render_frame(A, B, term_width, term_height);
+        let mut x = 0;
+        let mut y = 0;
+        while y < frame[x].len() {
+            let mut r: Vec<char> = vec![];
+            while x < frame.len() {
+                r.push(frame[x][y]);
+                x += 1;
+            }
+            let s: String = r.into_iter().collect();
+            if y == frame[0].len() - 1 {
+                buffer.push_str(&format!("{}", s));
+            }
+            else {
+                buffer.push_str(&format!("{}\n", s));
+            }
+            x = 0;
+            y += 1;
+        }
+        A += 0.07;
+        B += 0.03;
+        out.write_all(buffer.as_bytes())?;
+        out.flush()?;
+        thread::sleep(Duration::from_millis((1.0/30.0 * 1000.0) as u64));
+    }
+    Ok(())
+}
+
+fn render_frame(A: f64, B: f64, screen_width: f64, screen_height: f64) -> Vec<Vec<char>> {
+    let theta_spacing = 0.07;
+    let phi_spacing = 0.02;
+    let R1 = 1.0;
+    let R2 = 2.0;
+    let K2 = 5.0;
+    let K1 = (screen_width * K2 * 3.0 / (8.0 * (R1 + R2)))
+        .min(2.0 * screen_height * K2 * 3.0 / (8.0 * (R1 + R2)));
+    let lights: Vec<char> = vec!['.', ',', '-', '~', ':', ';', '=', '!', '*', '#', '$', '@'];
+    let (cosA, sinA) = (A.cos(), A.sin());
+    let (cosB, sinB) = (B.cos(), B.sin());
+
+    let mut output = vec![vec![' '; screen_height as usize]; screen_width as usize];
+    let mut zbuffer = vec![vec![0.0; screen_height as usize]; screen_width as usize];
+
+    let mut theta = 0.0;
+    while theta < 2.0 * PI {
+        let (costheta, sintheta) = (theta.cos(), theta.sin());
+        let mut phi: f64 = 0.0;
+        while phi < 2.0 * PI {
+            let (cosphi, sinphi) = (phi.cos(), phi.sin());
+
+            let circlex = R2 + R1 * costheta;
+            let circley = R1 * sintheta;
+
+            let x = circlex * (cosB * cosphi + sinA * sinB * sinphi) 
+                - circley * cosA * sinB;
+            let y = circlex * (sinB * cosphi - sinA * cosB * sinphi) 
+                + circley * cosA * cosB;
+            let z = K2 + cosA * circlex * sinphi + circley * sinA;
+            let ooz = 1.0/z;
+
+            let xp = (screen_width / 2.0  + K1 * ooz * x) as i32 as usize;
+            let yp = (screen_height / 2.0 - K1/2.0 * ooz * y) as i32 as usize;
+
+            let L = cosphi * costheta * sinB - cosA * costheta * sinphi - sinA 
+                * sintheta + cosB * (cosA * sintheta - costheta * sinA * sinphi);
+            
+            if L > 0.0 {
+                if xp < zbuffer.len()  && yp < zbuffer[xp].len() {
+                    if ooz > zbuffer[xp][yp] {
+                            zbuffer[xp][yp] = ooz;
+                            let luminance_index = L*8.0;
+                            output[xp][yp] = lights[luminance_index as i32 as usize] as char;
+                    }
+                }
+            }
+            phi += phi_spacing;
+        }
+        theta += theta_spacing;
+    }
+    return output;
+}
