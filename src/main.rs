@@ -12,7 +12,7 @@ fn main() -> io::Result<()> {
     let mut B = 1.0;
     write!(out, "\x1b[?1049h\x1b[?25l")?;
     out.flush()?;
-    while true {
+    loop {
         let mut buffer = String::new();
 
         buffer.push_str("\x1b[H");
