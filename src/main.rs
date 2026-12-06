@@ -3,8 +3,17 @@ use std::io::{self, BufWriter, Write};
 use std::thread;
 use std::time::Duration;
 use terminal_size::{Height, Width, terminal_size};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+
 
 fn main() -> io::Result<()> {
+    let running = Arc::new(AtomicBool::new(true));
+    let r = running.clone();
+
+    ctrlc::set_handler(move || {
+        r.store(false, Ordering::SeqCst);
+    }).expect("Error setting Ctrl-C handler");
     let stdout = io::stdout();
     let mut out = BufWriter::new(stdout.lock());
 
@@ -12,7 +21,7 @@ fn main() -> io::Result<()> {
     let mut B = 1.0;
     write!(out, "\x1b[?1049h\x1b[?25l")?;
     out.flush()?;
-    loop {
+    while running.load(Ordering::SeqCst) {
         let mut buffer = String::new();
 
         buffer.push_str("\x1b[H");
@@ -47,6 +56,8 @@ fn main() -> io::Result<()> {
         out.flush()?;
         thread::sleep(Duration::from_millis((1.0/30.0 * 1000.0) as u64));
     }
+    write!(out, "\x1b[?1049l\x1b[?25h")?;
+    out.flush()?;
     Ok(())
 }
 
