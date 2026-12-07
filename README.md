@@ -13,7 +13,7 @@ To install, clone the repository using `git clone https://github.com/siruignaw-s
 --- 
 
 ## Roadmap
-- [x] v0: a1kon's donut.c recreated.
+- [x] v0: a1k0n's donut.c recreated.
 - [ ] v1: Add blender `.obj` mesh rendering
 - [ ] v2: Truecolor, half-blocks, camera controls
 
