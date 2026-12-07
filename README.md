@@ -1,5 +1,5 @@
 # donutty
-Donutty (`donutty`) is an in-terminal rendering engine, currently recreating the famous [`donut.c` by a1kon](https://www.a1k0n.net/2011/07/20/donut-math.html).
+Donutty (`donutty`) is an in-terminal rendering engine, currently recreating the famous [`donut.c` by a1k0n](https://www.a1k0n.net/2011/07/20/donut-math.html).
 
 ---
 
